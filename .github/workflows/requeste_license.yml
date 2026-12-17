@@ -10,18 +10,17 @@ jobs:
       image: unityci/editor:2022.3.20f1-base-3
 
     steps:
-      - name: Create Manual License File (.alf)
+      - name: Create Manual Activation File (.alf)
+        id: activation
         run: |
           xvfb-run --auto-servernum unity-editor \
             -quit \
             -batchmode \
             -nographics \
-            -createManualLicenseFile \
+            -createManualActivationFile \
             -logFile /dev/stdout
 
-      - name: Verify Activation File
-        run: |
-          activation_file=$(find "$GITHUB_WORKSPACE" /root -type f -name 'Unity_v*.alf' -print -quit 2>/dev/null)
+          activation_file=$(find "$GITHUB_WORKSPACE" -type f -name 'Unity_v*.alf' -print -quit)
           if [ -z "$activation_file" ]; then
             echo "Unity did not generate an .alf activation file."
             exit 1
@@ -32,5 +31,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unity-activation-file
-          path: '**/*.alf'
+          path: ${{ steps.activation.outputs.activation_file }}
           if-no-files-found: error
