@@ -8,21 +8,29 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: unityci/editor:2022.3.20f1-base-3
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
 
+    steps:
       - name: Create Manual License File (.alf)
         run: |
           xvfb-run --auto-servernum unity-editor \
             -quit \
             -batchmode \
-            -username "${{ secrets.UNITY_EMAIL }}" \
-            -password "${{ secrets.UNITY_PASSWORD }}" \
-            -createManualLicenseFile
+            -nographics \
+            -createManualLicenseFile \
+            -logFile /dev/stdout
+
+      - name: Verify Activation File
+        run: |
+          activation_file=$(find "$GITHUB_WORKSPACE" /root -type f -name 'Unity_v*.alf' -print -quit 2>/dev/null)
+          if [ -z "$activation_file" ]; then
+            echo "Unity did not generate an .alf activation file."
+            exit 1
+          fi
+          echo "activation_file=$activation_file" >> "$GITHUB_OUTPUT"
 
       - name: Upload Activation File
         uses: actions/upload-artifact@v4
         with:
           name: unity-activation-file
-          path: Unity_v*.alf
+          path: '**/*.alf'
+          if-no-files-found: error
